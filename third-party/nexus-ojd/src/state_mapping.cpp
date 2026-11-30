@@ -1,7 +1,6 @@
 #include "nexus/ojd/state_mapping.hpp"
 
 #include <array>
-#include <cmath>
 #include <vector>
 
 namespace nexus::ojd {
@@ -81,11 +80,6 @@ double trigger_to_unit(std::uint8_t value, const MapOptions &options) {
   return static_cast<double>(value) / 255.0;
 }
 
-bool nearly_equal(double left, double right) noexcept {
-  // Stick quantisation is 1/32768, so this tolerance only ignores true no-ops.
-  return std::fabs(left - right) < 0.0005;
-}
-
 /// OJD's stick Y is inverted relative to Moonlight's: Moonlight says negative
 /// for up, OJD produces HID Y = positive for up. Negate so "stick up" stays up.
 double y_axis(std::int16_t value) noexcept {
@@ -129,13 +123,13 @@ Frame diff_frame(const GamepadState &previous, const GamepadState &current,
                  const MapOptions &options) {
   Frame frame;
 
-  // OJD frames are absolute: omitted controls are neutral, not "unchanged". So
-  // a diff must still list held buttons, or they would drop on this frame.
+  // OJD frames are absolute. Every held button and non-neutral axis must be
+  // sent again when another control changes.
   frame.buttons = buttons_for(current.button_flags);
   frame.dpad = dpad_for(current.button_flags);
 
   const auto push_axis = [&frame, &options](Axis axis, double before, double after) {
-    if (options.full_frames || !nearly_equal(before, after)) {
+    if (options.full_frames || before != 0.0 || after != 0.0) {
       frame.axes.push_back({axis, after});
     }
   };

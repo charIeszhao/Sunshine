@@ -77,8 +77,7 @@ struct AxisValue {
   double value;
 };
 
-/// One input frame. Omitted controls are neutral, so only changed controls need
-/// to be present.
+/// One absolute input frame. Omitted controls are neutral.
 struct Frame {
   std::vector<Button> buttons;
   /// D-pad directions. OJD treats these as a separate field and ignores

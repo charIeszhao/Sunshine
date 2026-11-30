@@ -414,6 +414,27 @@ void test_diff_frame_reports_changes() {
   check(found, "left stick x present");
 }
 
+void test_diff_frame_preserves_held_analog_controls() {
+  GamepadState previous;
+  previous.lt = 128;
+  previous.rt = 255;
+  previous.lx = 16384;
+  auto current = previous;
+  current.ly = -16384;
+
+  const auto steering = build_frame(diff_frame(previous, current));
+  check(steering.find("\"LeftTrigger\":0.501") != std::string::npos, "held analog L2 survives steering");
+  check(steering.find("\"RightTrigger\":1") != std::string::npos, "held R2 survives steering");
+  check(steering.find("\"LeftStickX\":0.500") != std::string::npos, "held X survives a Y change");
+
+  previous = current;
+  current.rt = 0;
+  const auto release = build_frame(diff_frame(previous, current));
+  check(release.find("\"RightTrigger\":0") != std::string::npos, "released R2 goes neutral");
+  check(release.find("\"LeftTrigger\":0.501") != std::string::npos, "held L2 survives R2 release");
+  check(release.find("\"LeftStickY\":0.5") != std::string::npos, "held steering survives R2 release");
+}
+
 // -- fake endpoint ---------------------------------------------------------
 
 /// A minimal endpoint that speaks the real handshake, so the client is tested
@@ -772,6 +793,7 @@ int main() {
   RUN(test_trigger_scaling);
   RUN(test_diff_frame_keeps_held_buttons);
   RUN(test_diff_frame_reports_changes);
+  RUN(test_diff_frame_preserves_held_analog_controls);
   RUN(test_rumble_ignores_other_kinds);
   RUN(test_parse_rumble_command);
   RUN(test_parse_stop_rumble);

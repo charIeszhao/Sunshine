@@ -57,8 +57,7 @@ struct GamepadState {
 struct MapOptions {
   /// Convert triggers as 0..255 -> 0..1. Moonlight triggers are already 0..255.
   bool triggers_are_bytes = true;
-  /// Emit every axis on every frame (OJD treats omitted controls as neutral, so
-  /// this only matters if a caller wants full-frame semantics).
+  /// Emit every axis, including axes that were and still are neutral.
   bool full_frames = false;
 };
 
@@ -67,8 +66,7 @@ namespace detail {
 [[nodiscard]] double stick_to_unit(std::int16_t value) noexcept;
 }  // namespace detail
 
-/// Build a frame containing only the controls that differ from `previous`.
-/// Passing a default-constructed previous yields the full non-neutral state.
+/// Build an absolute frame, omitting axes that are neutral in both states.
 [[nodiscard]] Frame diff_frame(const GamepadState &previous, const GamepadState &current,
                               const MapOptions &options = {});
 
